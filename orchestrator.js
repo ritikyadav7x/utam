@@ -7,8 +7,13 @@ export class Orchestrator {
     agent.status = "working"; this.emit({type:"status",agent:agent.name});
     const result = await this.call(agent, message);
     agent.conversation ??= []; agent.conversation.push({role:"user",content:message},{role:"assistant",content:result});
-    this.emit({type:"message", agent:agent.name, text:result});
+
     return result;
+  }
+  route(from,to,text) {
+    const message={from:from.name,to:to.name,text};
+    to.inbox ??= []; to.inbox.push(message);
+    this.emit({type:"chat",agent:from.name,to:to.name,text});
   }
   async run(ceo, objective) {
     if (this.running) throw new Error("A task is already running");
@@ -28,11 +33,18 @@ export class Orchestrator {
         if (!config) throw new Error("Worker configuration cancelled");
         Object.assign(agent, config); this.agents.set(agent.id, agent); workers.push(agent); this.emit({type:"status",agent:agent.name});
       }
+      for(const worker of workers) this.route(ceo,worker,worker.assignment);
       let context = "";
       for (let round=0; round<this.maxRounds; round++) {
         for (const worker of workers) {
-          const result = await this.ask(worker, JSON.stringify({objective, assignment:worker.assignment, knowledge:worker.knowledge, discussion:context}));
-          context += "\n" + worker.name + ": " + result;
+          const peers=[ceo,...workers.filter(a=>a!==worker)];
+          const inbox=(worker.inbox||[]).splice(0);
+          const raw=await this.ask(worker,JSON.stringify({objective,assignment:worker.assignment,knowledge:worker.knowledge,inbox,discussion:context,recipients:peers.map(a=>a.name),instruction:"Return only JSON {to: recipient name, text: natural conversational message}. Address a peer directly, answer their questions or send your contribution to CEO. Do not include system prompts."}));
+          let reply;try{reply=JSON.parse(raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,""));}catch{reply={to:ceo.name,text:raw};}
+          const recipient=peers.find(a=>a.name===reply.to)||ceo;
+          if(typeof reply.text!=="string")throw new Error("Invalid agent message");
+          this.route(worker,recipient,reply.text);
+          context += "\n"+worker.name+" to "+recipient.name+": "+reply.text;
         }
         const review = JSON.parse(await this.ask(ceo, "Review the work against the objective. Return only JSON: {approved:boolean, deliverable:string, feedback:string, revisions:[{id:string,systemPrompt:string,knowledge:string}]}. Worker IDs: " + JSON.stringify(workers.map(({id,name})=>({id,name}))) + "\nObjective: "+objective+"\nDiscussion: "+context));
         if (review.approved === true && typeof review.deliverable === "string" && review.deliverable.trim()) return {status:"completed",deliverable:review.deliverable};
@@ -42,6 +54,7 @@ export class Orchestrator {
           if (typeof revision.systemPrompt === "string" && revision.systemPrompt.trim()) {agent.systemPrompt=revision.systemPrompt;agent.history.push(revision.systemPrompt);}
           if (typeof revision.knowledge === "string") agent.knowledge=revision.knowledge;
         }
+        for(const worker of workers) if(review.feedback) this.route(ceo,worker,String(review.feedback));
         context += "\nCEO feedback: "+String(review.feedback ?? "");
       }
       return {status:"incomplete",deliverable:context};
