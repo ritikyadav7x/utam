@@ -1,80 +1,53 @@
-const promptForm = document.querySelector("#prompt-form");
-const promptInput = document.querySelector("#prompt");
-const taskContent = document.querySelector("#task-content");
-const activityList = document.querySelector("#activity-list");
-const clearActivityButton = document.querySelector("#clear-activity");
-
-function formatTime(date) {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+const {Orchestrator} = await import("./orchestrator.js");
+const {callDeepSeek} = await import("./deepseek.js");
+const form = document.querySelector("#prompt-form");
+const input = document.querySelector("#prompt");
+const activity = document.querySelector("#activity-list");
+const task = document.querySelector("#task-content");
+const panel = document.querySelector(".agent-details");
+const ceo = {name:"CEO",systemPrompt:"You manage specialist agents. Follow requested JSON schemas exactly. Delegate, review and improve their work.",model:"deepseek-chat"};
+function field(label,type,value="") {
+  const wrapper=document.createElement("label"); wrapper.textContent=label;
+  const element=document.createElement("input"); element.type=type; element.value=value; element.required=true; element.autocomplete="off";
+  wrapper.append(element); return {wrapper,element};
 }
-
-function showEmptyActivity() {
-  activityList.replaceChildren();
-  const emptyState = document.createElement("div");
-  emptyState.className = "activity-empty";
-
-  const icon = document.createElement("span");
-  icon.className = "activity-empty-line";
-  icon.setAttribute("aria-hidden", "true");
-
-  const title = document.createElement("p");
-  title.textContent = "Nothing to report just yet.";
-
-  const description = document.createElement("span");
-  description.textContent = "Task updates will show up here.";
-
-  emptyState.append(icon, title, description);
-  activityList.append(emptyState);
-  clearActivityButton.hidden = true;
+const key=field("CEO DeepSeek API key","password");
+const model=field("CEO model","text",ceo.model);
+panel.replaceChildren(key.wrapper,model.wrapper);
+function log(name,message) {
+  const entry=document.createElement("p"); entry.className="activity-entry"; entry.textContent=name+": "+message;
+  activity.querySelector(".activity-empty")?.remove(); activity.append(entry);
 }
-
-function addActivity(prompt, date) {
-  const entry = document.createElement("div");
-  entry.className = "activity-entry";
-
-  const icon = document.createElement("span");
-  icon.className = "activity-entry-icon";
-  icon.textContent = "✦";
-  icon.setAttribute("aria-hidden", "true");
-
-  const copy = document.createElement("div");
-  copy.className = "activity-entry-copy";
-
-  const message = document.createElement("p");
-  message.textContent = `Task added: ${prompt}`;
-
-  const time = document.createElement("time");
-  time.dateTime = date.toISOString();
-  time.textContent = `${formatTime(date)} · Saved in this preview`;
-
-  copy.append(message, time);
-  entry.append(icon, copy);
-  if (activityList.querySelector(".activity-empty")) {
-    activityList.replaceChildren();
-  }
-  activityList.prepend(entry);
-  clearActivityButton.hidden = false;
+function configure(agent) {
+  return new Promise(resolve=>{
+    const box=document.createElement("form");
+    const title=document.createElement("h3");title.textContent=agent.name;
+    const description=document.createElement("p");description.textContent=agent.systemPrompt;
+    const k=field("DeepSeek API key","password");
+    const m=field("Model","text","deepseek-chat");
+    const button=document.createElement("button");button.type="submit";button.textContent="Activate";
+    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
+    box.append(title,description,k.wrapper,m.wrapper,button,cancel);panel.append(box);
+    box.addEventListener("submit",e=>{e.preventDefault();const config={apiKey:k.element.value,model:m.element.value};k.element.value="";box.remove();resolve(config);});
+    cancel.onclick=()=>{box.remove();resolve(null);};
+  });
 }
-
-promptForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const prompt = promptInput.value.trim();
-
-  if (!prompt) {
-    promptInput.focus();
-    return;
-  }
-
-  const task = document.createElement("p");
-  task.className = "task-summary";
-  task.textContent = prompt;
-  taskContent.replaceChildren(task);
-  addActivity(prompt, new Date());
-  promptInput.value = "";
-  promptInput.focus();
+const engine=new Orchestrator({call:callDeepSeek,configure,emit:event=>log(event.agent,event.text || "Awaiting API key")});
+document.querySelector(".welcome h1").textContent="CEO workspace";
+document.querySelector(".welcome-copy").textContent="Assign an objective to your CEO and activate the proposed DeepSeek agents.";
+document.querySelector(".preview-disclaimer").textContent="Keys remain in memory for this session. Requests go directly to DeepSeek; browser access must be supported.";
+document.querySelector(".agent-status span:last-child").textContent="Configure CEO";
+document.querySelector(".device-preview").textContent="Raspberry Pi integration is not enabled.";
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(engine.running)return;
+  if(!key.element.value.trim()||!model.element.value.trim()){key.element.focus();return;}
+  const objective=input.value.trim();if(!objective)return;
+  ceo.apiKey=key.element.value;ceo.model=model.element.value;
+  const button=form.querySelector("button[type=submit]");button.disabled=true;
+  activity.replaceChildren();task.textContent="Running: "+objective;
+  try{const result=await engine.run(ceo,objective);task.textContent=result.status+": "+result.deliverable;}
+  catch(error){task.textContent="Stopped: "+error.message;}
+  finally{button.disabled=false;delete ceo.apiKey;}
 });
-
-clearActivityButton.addEventListener("click", showEmptyActivity);
+document.querySelector("#clear-activity").addEventListener("click",()=>activity.replaceChildren());
