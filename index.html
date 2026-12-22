@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A clean workspace for directing an AI agent and monitoring its tasks."
+    />
+    <title>UTAM — Agent workspace</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="workspace">
+      <aside class="agent-panel" aria-label="Agent">
+        <div class="agent-identity">
+          <div class="agent-avatar" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M24 7v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+              <rect x="11" y="14" width="26" height="23" rx="8" fill="currentColor" opacity=".14" />
+              <rect x="11" y="14" width="26" height="23" rx="8" stroke="currentColor" stroke-width="2" />
+              <circle cx="19" cy="24" r="2" fill="currentColor" />
+              <circle cx="29" cy="24" r="2" fill="currentColor" />
+              <path d="M19 31h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="24" cy="7" r="2" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <p class="eyebrow">YOUR AGENT</p>
+            <h2>UTAM assistant</h2>
+          </div>
+        </div>
+
+        <div class="agent-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Ready for a task</span>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <section class="agent-details" aria-labelledby="agent-details-title">
+          <h3 id="agent-details-title">Agent details</h3>
+          <dl>
+            <div class="detail-row">
+              <dt>Model</dt>
+              <dd><span class="detail-icon">✳</span> Not connected</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Device</dt>
+              <dd><span class="device-indicator"></span> Raspberry Pi</dd>
+            </div>
+            <div class="detail-row">
+              <dt>Permissions</dt>
+              <dd>Awaiting setup</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="agent-note">
+          <span class="note-icon" aria-hidden="true">✦</span>
+          <p>Give your agent a task to see its work appear here.</p>
+        </div>
+
+        <div class="connection-note">
+          <span class="connection-light" aria-hidden="true"></span>
+          <span>Local preview</span>
+        </div>
+      </aside>
+
+      <main class="work-area">
+        <div class="welcome">
+          <p class="eyebrow">MONDAY, YOUR WAY</p>
+          <h1>What are we working on?</h1>
+          <p class="welcome-copy">
+            Send a task to your agent and keep an eye on everything in one place.
+          </p>
+        </div>
+
+        <div class="work-grid">
+          <section class="work-card task-card" aria-labelledby="task-title">
+            <div class="card-heading">
+              <div class="card-icon task-icon" aria-hidden="true">✦</div>
+              <div>
+                <p class="card-kicker">01 / IN PROGRESS</p>
+                <h2 id="task-title">Current task</h2>
+              </div>
+              <span class="card-menu" aria-hidden="true">···</span>
+            </div>
+            <div class="task-empty" id="task-content" aria-live="polite">
+              <div class="empty-orbit" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <p>Your next task starts here</p>
+              <span>Tell your agent what you need in the prompt below.</span>
+            </div>
+          </section>
+
+          <section class="work-card visual-card" aria-labelledby="visual-title">
+            <div class="card-heading">
+              <div class="card-icon visual-icon" aria-hidden="true">▧</div>
+              <div>
+                <p class="card-kicker">02 / DEVICE</p>
+                <h2 id="visual-title">Live visuals</h2>
+              </div>
+              <span class="visual-tag"><span></span> Preview</span>
+            </div>
+            <div class="device-preview" aria-label="Raspberry Pi visual preview">
+              <div class="preview-topline">
+                <span class="preview-camera"><span></span> DEVICE VIEW</span>
+                <span class="preview-time">--:--:--</span>
+              </div>
+              <div class="preview-scene" aria-hidden="true">
+                <div class="scene-glow"></div>
+                <div class="scene-board">
+                  <div class="board-chip chip-large"></div>
+                  <div class="board-chip chip-small"></div>
+                  <div class="board-port"></div>
+                  <div class="board-lines"></div>
+                  <div class="board-dot dot-one"></div>
+                  <div class="board-dot dot-two"></div>
+                  <div class="board-dot dot-three"></div>
+                </div>
+                <div class="scene-label">RASPBERRY PI</div>
+                <span class="scene-cross cross-one"></span>
+                <span class="scene-cross cross-two"></span>
+              </div>
+              <p class="preview-caption">Connect a device to see live visuals</p>
+            </div>
+          </section>
+
+          <section class="work-card activity-card" aria-labelledby="activity-title">
+            <div class="card-heading">
+              <div class="card-icon activity-icon" aria-hidden="true">↗</div>
+              <div>
+                <p class="card-kicker">03 / UPDATES</p>
+                <h2 id="activity-title">Activity</h2>
+              </div>
+              <button class="text-button" id="clear-activity" type="button" hidden>Clear</button>
+            </div>
+            <div class="activity-list" id="activity-list" aria-live="polite">
+              <div class="activity-empty">
+                <span class="activity-empty-line"></span>
+                <p>Nothing to report just yet.</p>
+                <span>Task updates will show up here.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <form class="prompt-composer" id="prompt-form">
+          <label class="sr-only" for="prompt">Describe a task for your agent</label>
+          <textarea
+            id="prompt"
+            name="prompt"
+            rows="1"
+            placeholder="Ask your agent to do something..."
+            maxlength="1000"
+            required
+          ></textarea>
+          <div class="composer-footer">
+            <span class="composer-hint"><span class="sparkle">✳</span> Enter a task to get started</span>
+            <button class="send-button" type="submit" aria-label="Send task">
+              <span>Send task</span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </form>
+        <p class="preview-disclaimer">Your prompt stays in this local preview — agent connection is not configured.</p>
+      </main>
+    </div>
+  </body>
+</html>
