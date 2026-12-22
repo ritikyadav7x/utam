@@ -4,7 +4,9 @@ export class Orchestrator {
     this.maxRounds = maxRounds; this.agents = new Map(); this.running = false;
   }
   async ask(agent, message) {
+    agent.status = "working"; this.emit({type:"status",agent:agent.name});
     const result = await this.call(agent, message);
+    agent.conversation ??= []; agent.conversation.push({role:"user",content:message},{role:"assistant",content:result});
     this.emit({type:"message", agent:agent.name, text:result});
     return result;
   }
@@ -12,16 +14,19 @@ export class Orchestrator {
     if (this.running) throw new Error("A task is already running");
     this.running = true;
     try {
-      const plan = JSON.parse(await this.ask(ceo, "Return only JSON with workers array (1-4 entries), each with name, systemPrompt, assignment. Objective: " + objective));
+      const plan = JSON.parse(await this.ask(ceo, "Return only JSON with either directReply (string) for ordinary conversation or workers array (1-4 entries), each with name, systemPrompt, assignment and optional existingId. Reuse suitable existing agents. Existing agents: " + JSON.stringify([...this.agents.values()].map(({id,name,assignment})=>({id,name,assignment}))) + "\nObjective: " + objective));
+      if (typeof plan.directReply === "string") return {status:"completed",deliverable:plan.directReply};
       if (!Array.isArray(plan.workers) || !plan.workers.length || plan.workers.length > 4) throw new Error("Invalid worker plan");
       const workers = [];
       for (const spec of plan.workers) {
         if (!["name","systemPrompt","assignment"].every(k => typeof spec[k] === "string" && spec[k].trim())) throw new Error("Invalid worker specification");
-        const agent = {id:crypto.randomUUID(), name:spec.name, systemPrompt:spec.systemPrompt, assignment:spec.assignment, history:[spec.systemPrompt], knowledge:""};
+        const existing = this.agents.get(spec.existingId) || [...this.agents.values()].find(a=>a.name.toLowerCase()===spec.name.toLowerCase());
+        if (existing) { existing.assignment=spec.assignment; if (!workers.includes(existing)) workers.push(existing); continue; }
+        const agent = {status:"idle",id:crypto.randomUUID(), name:spec.name, systemPrompt:spec.systemPrompt, assignment:spec.assignment, history:[spec.systemPrompt], knowledge:""};
         this.emit({type:"credentials_required", agent:agent.name});
         const config = await this.configure(agent);
         if (!config) throw new Error("Worker configuration cancelled");
-        Object.assign(agent, config); this.agents.set(agent.id, agent); workers.push(agent);
+        Object.assign(agent, config); this.agents.set(agent.id, agent); workers.push(agent); this.emit({type:"status",agent:agent.name});
       }
       let context = "";
       for (let round=0; round<this.maxRounds; round++) {
@@ -40,6 +45,6 @@ export class Orchestrator {
         context += "\nCEO feedback: "+String(review.feedback ?? "");
       }
       return {status:"incomplete",deliverable:context};
-    } finally {this.running=false;}
+    } finally {this.running=false; for (const agent of this.agents.values()) agent.status="idle"; this.emit({type:"status",agent:"CEO"});}
   }
 }
