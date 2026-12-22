@@ -27,8 +27,8 @@
             </svg>
           </div>
           <div>
-            <p class="eyebrow">YOUR AGENT</p>
-            <h2>UTAM assistant</h2>
+            <p class="eyebrow">WORKSPACE</p>
+            <h2>UTAM</h2>
           </div>
         </div>
 
@@ -70,7 +70,7 @@
 
       <main class="work-area">
         <div class="welcome">
-          <p class="eyebrow">MONDAY, YOUR WAY</p>
+          <p class="eyebrow">COMMAND CENTER</p>
           <h1>What are we working on?</h1>
           <p class="welcome-copy">
             Send a task to your agent and keep an eye on everything in one place.
@@ -82,8 +82,8 @@
             <div class="card-heading">
               <div class="card-icon task-icon" aria-hidden="true">✦</div>
               <div>
-                <p class="card-kicker">01 / IN PROGRESS</p>
-                <h2 id="task-title">Current task</h2>
+                <p class="card-kicker">CEO RESPONSE</p>
+                <h2 id="task-title">Conversation</h2>
               </div>
               <span class="card-menu" aria-hidden="true">···</span>
             </div>
@@ -129,23 +129,7 @@
             </div>
           </section>
 
-          <section class="work-card activity-card" aria-labelledby="activity-title">
-            <div class="card-heading">
-              <div class="card-icon activity-icon" aria-hidden="true">↗</div>
-              <div>
-                <p class="card-kicker">03 / UPDATES</p>
-                <h2 id="activity-title">Activity</h2>
-              </div>
-              <button class="text-button" id="clear-activity" type="button" hidden>Clear</button>
-            </div>
-            <div class="activity-list" id="activity-list" aria-live="polite">
-              <div class="activity-empty">
-                <span class="activity-empty-line"></span>
-                <p>Nothing to report just yet.</p>
-                <span>Task updates will show up here.</span>
-              </div>
-            </div>
-          </section>
+
         </div>
 
         <form class="prompt-composer" id="prompt-form">
@@ -159,8 +143,8 @@
             required
           ></textarea>
           <div class="composer-footer">
-            <span class="composer-hint"><span class="sparkle">✳</span> Enter a task to get started</span>
-            <button class="send-button" type="submit" aria-label="Send task">
+            <span class="composer-hint"><span class="sparkle">✳</span> DeepSeek · Browser session</span>
+            <button class="send-button" type="submit" aria-label="Send">
               <span>Send task</span>
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -170,6 +154,23 @@
         </form>
         <p class="preview-disclaimer">Your prompt stays in this local preview — agent connection is not configured.</p>
       </main>
+          <section class="work-card activity-card" aria-labelledby="activity-title">
+            <div class="card-heading">
+              <div class="card-icon activity-icon" aria-hidden="true">↗</div>
+              <div>
+                <p class="card-kicker">EXECUTION</p>
+                <h2 id="activity-title">Live activity</h2>
+              </div>
+              <button class="text-button" id="clear-activity" type="button">Clear</button>
+            </div>
+            <div class="activity-list" id="activity-list" aria-live="polite">
+              <div class="activity-empty">
+                <span class="activity-empty-line"></span>
+                <p>Nothing to report just yet.</p>
+                <span>Task updates will show up here.</span>
+              </div>
+            </div>
+          </section>
     </div>
   </body>
 </html>
