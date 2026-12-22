@@ -32,7 +32,20 @@ function configure(agent) {
     cancel.onclick=()=>{box.remove();resolve(null);};
   });
 }
-const engine=new Orchestrator({call:callDeepSeek,configure,emit:event=>log(event.agent,event.text || "Awaiting API key")});
+const roster=document.createElement("section"); panel.append(roster);
+function renderRoster(){
+  roster.replaceChildren();
+  const heading=document.createElement("h3");heading.textContent="Agent team";roster.append(heading);
+  for(const agent of engine.agents.values()){
+    const card=document.createElement("details");card.className="work-card";
+    const title=document.createElement("summary");title.textContent=agent.name+" · "+agent.status;
+    const info=document.createElement("p");info.textContent=agent.model+" — "+agent.assignment;
+    const prompt=document.createElement("p");prompt.textContent=agent.systemPrompt;
+    card.append(title,info,prompt);roster.append(card);
+  }
+}
+const engine=new Orchestrator({call:callDeepSeek,configure,emit:event=>{renderRoster();if(event.type!=="status")log(event.agent,event.text || "Awaiting API key");}});
+renderRoster();
 document.querySelector(".welcome h1").textContent="CEO workspace";
 document.querySelector(".welcome-copy").textContent="Assign an objective to your CEO and activate the proposed DeepSeek agents.";
 document.querySelector(".preview-disclaimer").textContent="Keys remain in memory for this session. Requests go directly to DeepSeek; browser access must be supported.";
@@ -45,7 +58,7 @@ form.addEventListener("submit",async e=>{
   const objective=input.value.trim();if(!objective)return;
   ceo.apiKey=key.element.value;ceo.model=model.element.value;
   const button=form.querySelector("button[type=submit]");button.disabled=true;
-  activity.replaceChildren();task.textContent="Running: "+objective;
+  task.textContent="Running: "+objective;
   try{const result=await engine.run(ceo,objective);task.textContent=result.status+": "+result.deliverable;}
   catch(error){task.textContent="Stopped: "+error.message;}
   finally{button.disabled=false;delete ceo.apiKey;}
